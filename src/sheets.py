@@ -44,6 +44,11 @@ class Sheet:
             gc = gspread.service_account_from_dict(json.loads(key_json))
         else:
             key_file = ROOT / os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "service_account.json")
+            if not key_file.exists():
+                raise SystemExit(
+                    f"No Google service account key: {key_file.name} not found and "
+                    "GOOGLE_SERVICE_ACCOUNT_JSON is not set. On GitHub Actions, add the whole "
+                    "contents of service_account.json as the GOOGLE_SERVICE_ACCOUNT_JSON secret.")
             gc = gspread.service_account(filename=str(key_file))
         self.sh = gc.open_by_key(os.environ["GOOGLE_SHEET_ID"])
 
