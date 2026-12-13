@@ -3,3 +3,4 @@ __pycache__/
 service_account.json
 .pytest_cache/
 run.log
+audit.log

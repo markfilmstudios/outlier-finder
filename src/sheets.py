@@ -19,6 +19,8 @@ TABS = {
     "Context": ["item", "value"],
     "Runs": ["date", "creators_scraped", "reels_pulled", "outliers_found", "api_calls",
              "est_cost", "errors"],
+    "Candidates": ["found_date", "handle", "followers", "found_via", "reels_checked", "median_views",
+                   "outlier_rate", "top_multiple", "top_reel_url", "last_posted", "status", "notes"],
 }
 CONTEXT_ITEMS = ["What the product / client does", "Target audience", "Angles we want",
                  "Formats that already worked", "Things to avoid"]
@@ -125,6 +127,43 @@ class Sheet:
             updates.append({"range": f"{_col(ls_i + 1)}{i}", "values": [[stamp]]})
         if updates:
             ws.batch_update(updates, value_input_option="RAW")
+
+    def update_watchlist_fields(self, updates: dict[str, dict]) -> None:
+        """updates: {handle (any case): {column: value}}. Only touches the given cells."""
+        if not updates:
+            return
+        ws = self.ws("Watchlist")
+        values = ws.get_all_values()
+        hdr = values[0]
+        want = {h.lstrip("@").lower(): f for h, f in updates.items()}
+        batch = []
+        for i, row in enumerate(values[1:], start=2):
+            h = row[0].lstrip("@").lower() if row else ""
+            for col, val in want.get(h, {}).items():
+                batch.append({"range": f"{_col(hdr.index(col) + 1)}{i}", "values": [[_cell(val)]]})
+        if batch:
+            ws.batch_update(batch, value_input_option="RAW")
+
+    def all_watchlist_handles(self) -> set[str]:
+        return {h.lstrip("@").lower() for h in self.ws("Watchlist").col_values(1)[1:] if h}
+
+    # ---- candidates ------------------------------------------------------
+    def read_candidates(self) -> list[dict]:
+        recs = self.ws("Candidates").get_all_records(expected_headers=TABS["Candidates"])
+        for i, r in enumerate(recs, start=2):
+            r["_row"] = i
+        return [r for r in recs if str(r["handle"]).strip()]
+
+    def set_candidate_status(self, row: int, status: str) -> None:
+        col = _col(TABS["Candidates"].index("status") + 1)
+        self.ws("Candidates").update([[status]], f"{col}{row}", value_input_option="RAW")
+
+    def append_candidates(self, cands: list[dict]) -> None:
+        today = now_iso()[:10]
+        rows = [[_cell({**c, "found_date": today, "status": c.get("status", "new")}.get(k))
+                 for k in TABS["Candidates"]] for c in cands]
+        if rows:
+            self.ws("Candidates").append_rows(rows, value_input_option="RAW")
 
     # ---- reels -----------------------------------------------------------
     def upsert_reels(self, rows: list[dict]) -> dict:

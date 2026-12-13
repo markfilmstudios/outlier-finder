@@ -11,3 +11,12 @@ min_views: 10000
 max_outliers_per_run: 15
 max_followers: 50000
 claude_model: claude-sonnet-5-5
+
+# Monthly audit (src/run_audit.py)
+audit:
+  niche_keywords: []        # e.g. ["car giveaway", "supercar"]. Empty = use the Watchlist "niche" column
+  inactive_days: 30         # no reel in this long -> paused
+  min_followers: 1000       # ignore candidates smaller than this
+  max_profile_lookups: 15   # follower lookups for creators found via reel search (1 credit each)
+  max_candidates_scored: 8  # candidates whose reels get checked (1 credit each)
+  max_candidates_added: 10  # new rows written to the Candidates tab per audit
