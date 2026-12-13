@@ -1,0 +1,13 @@
+source: scrapecreators   # or apify
+apify_actor: xMc5Ga1oCONPmWJIa   # apify/instagram-reel-scraper (official)
+apify_timeout_secs: 300
+reels_per_creator: 30
+baseline_min_age_days: 3
+min_reels_for_baseline: 8
+lookback_days: 14
+outlier_threshold: 3.0
+strong_threshold: 5.0
+min_views: 10000
+max_outliers_per_run: 15
+max_followers: 50000
+claude_model: claude-sonnet-5-5

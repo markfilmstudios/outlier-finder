@@ -1,0 +1,5 @@
+.env
+__pycache__/
+service_account.json
+.pytest_cache/
+run.log

@@ -1,0 +1,55 @@
+name: Weekly outlier run
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC. Change to taste: https://crontab.guru
+  workflow_dispatch:       # "Run workflow" button in the Actions tab
+    inputs:
+      dry_run:
+        description: "Analyze but don't write to the Outliers tab"
+        type: boolean
+        default: false
+
+concurrency:
+  group: weekly-run        # never two runs at once (they'd double-write the Sheet)
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Unit tests (offline, free)
+        run: python -m pytest -q
+
+      - name: Weekly run
+        env:
+          SCRAPECREATORS_API_KEY: ${{ secrets.SCRAPECREATORS_API_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python -m src.run_weekly ${{ inputs.dry_run && '--dry-run' || '' }} 2>&1 | tee run.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Save log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-log
+          path: run.log
+          retention-days: 30
+
+  # A failed run (any job above exits non-zero) triggers GitHub's own failure email
+  # to the person who set up the schedule. No extra service needed.
